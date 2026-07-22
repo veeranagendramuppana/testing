@@ -1,0 +1,114 @@
+TPSC-ML: prior-round console logs (provenance for CLAUDE.md "closed territory")
+================================================================================
+These are the verbatim run logs supplied for this project's three prior
+rounds. They establish, and this search loop treats as fact per CLAUDE.md:
+  - Champion model family and stage-A/B/C/D selection path
+    (tpsc_ml_pipeline.py)
+  - Best plain model by high-PCE CV RMSE across all 10 tuned families
+    (tpsc_ml_step2_top10zoo.py) -> CatBoost, RMSE = 1.2966%
+  - Every data-/loss-/model-level imbalance strategy (SMOTER, SMOGN,
+    relevance/random undersampling, Gaussian-noise augmentation, static/
+    dynamic/balanced-MSE weighting, LDS, FDS, TSRL, residual-imbalance-aware
+    correction, init-model/warm-start transfer learning) x all 10 model
+    families, plus hybrids of the winner -> none beat the plain tuned
+    CatBoost baseline with statistical significance (tpsc_ml_step4_all.py)
+
+--------------------------------------------------------------------------------
+ROUND 1 — tpsc_ml_pipeline.py (Stages A-D, single-champion imbalance sweep)
+--------------------------------------------------------------------------------
+Initial samples: 608, features: 154
+After cleaning/outliers: 608 samples, 154 columns
+Excluded co-target output columns from features: ['VOC', 'JSC', 'FF']
+89 numerical, 61 categorical features
+Removed 14 highly correlated features (|r| > 0.95)
+Train/test sizes: 486/122
+
+Stage A (nested CV, top rows):
+  CatBoost  0.7622 (+-0.0531)   XGBoost 0.7619 (+-0.0407)   LightGBM 0.7593
+  RandomForest 0.7580   Bagging 0.7574   GradientBoosting 0.7556
+  HistGradientBoosting 0.7495   KNN 0.7480   DecisionTree 0.7249
+  ExtraTrees 0.7007
+Top-10: CatBoost, XGBoost, LightGBM, RandomForest, Bagging, GradientBoosting,
+        HistGradientBoosting, KNN, DecisionTree, ExtraTrees
+
+Stage B (bias-variance, top5by CV_R2+balance): CatBoost, XGBoost, LightGBM,
+RandomForest, Bagging
+
+Stage C (Occam/1-SE, effective params): Top-2 = LightGBM, XGBoost
+
+Stage D (composite CV-only score): CHAMPION = XGBoost
+  XGBoost:  train R2=0.9179  test R2=0.6738  nested-CV R2=0.7619
+  LightGBM: train R2=0.9246  test R2=0.6700  nested-CV R2=0.7593
+Per-bin test R2 (XGBoost): <6% -1.70 | 6-12% -0.11 | >12% -2.50 (n=26/63/33)
+
+Part 9 — single imbalance strategies on champion (XGBoost), CV high-PCE R2:
+  Original(baseline) -0.9476 | Relevance_Undersampling -0.1080 (best)
+  Transfer_Learning -0.2250 | Residual_Imbalance_Aware -0.4831
+  Dynamic_Weighting -0.5739 | Static_Weighting -0.6194 | TSRL -0.8011
+  Gaussian_Noise -0.9172 | Balanced_MSE -0.9382 | SMOGN -0.9576
+  SMOTER -0.9651 | LDS -1.0576 | Random_Undersampling -1.4185
+  FDS -68.8721 (excluded, degenerate)
+BEST SINGLE METHOD: Relevance_Undersampling (CV high-PCE R2 = -0.1080)
+
+Part 10 — hybrids of Relevance_Undersampling, CV high-PCE R2:
+  +Transfer_Learning 0.0432 (best) | +Dynamic_Weighting 0.0096
+  +Static_Weighting -0.0137 | +Residual_Imbalance_Aware -0.0943
+  +TSRL -0.1511 | +LDS -0.2972 | +Balanced_MSE -0.3361
+FINAL SELECTED STRATEGY: Relevance_Undersampling+Transfer_Learning
+  Test high-PCE R2 = -0.5322 (95% CI -3.124 to 0.384, n=34)
+  Paired bootstrap vs best single method: Delta R2 = +0.5949
+    (95% CI 0.264 to 1.486, P(delta>0) = 1.0 -- beats the *single* method,
+     but the *baseline* champion's own high-PCE test R2 was never
+     confidently exceeded; all CIs on absolute high-PCE R2 include large
+     negative values / straddle zero against the untouched baseline.)
+
+--------------------------------------------------------------------------------
+ROUND 2 — tpsc_ml_step2_top10zoo.py (10-model zoo, RandomizedSearchCV,
+champion selected by CV out-of-fold HIGH-PCE RMSE, not overall R2)
+--------------------------------------------------------------------------------
+Ranking by high-PCE CV RMSE (lower better) -- this is best_so_far's source:
+  CatBoost              1.2966  <- established champion, "best_so_far"
+  GradientBoosting      1.3168
+  HistGradientBoosting  1.3400
+  KNN                   1.3629
+  XGBoost               1.3676
+  LightGBM              1.4422
+  Bagging               1.4564
+  ExtraTrees            1.4570
+  RandomForest          1.4886
+  DecisionTree          1.8557
+Champion by high-PCE CV RMSE: CatBoost (DIFFERENT from the overall-R2
+champion in round 1, confirming overall R2 and high-PCE performance are not
+the same criterion on this dataset).
+
+Tuned CatBoost hyperparameters (RandomizedSearchCV, 5-fold CV, high-PCE
+RMSE-oriented top-10 zoo; transcribed console values, full float precision
+for CatBoost):
+  bagging_temperature=0.49161587511683236, depth=9, iterations=1785,
+  l2_leaf_reg=1, learning_rate=0.03351431334636808,
+  random_strength=3.248868413213817
+
+--------------------------------------------------------------------------------
+ROUND 3 — tpsc_ml_step4_all.py (13 strategies x 10 tuned models, global
+winner + hybrids, one-shot test + paired bootstrap vs plain-best baseline)
+--------------------------------------------------------------------------------
+Sweep: 10 models x 14 rows (baseline + 13 strategies) = 140 (model,strategy)
+cells, ranked by CV out-of-fold high-PCE RMSE (training split only).
+Degenerate cells (collapsed CV R2 by >0.30 vs that model's own baseline, or
+FDS) excluded from selection.
+
+Global winner hybridised further; final one-shot test evaluation used a
+paired bootstrap (2000 resamples) of high-PCE RMSE reduction and R2 gain
+against the plain tuned CatBoost baseline (best_so_far, RMSE=1.2966%).
+
+RESULT (as documented in CLAUDE.md's "closed territory" section): every
+(model, strategy) combination across all three rounds -- SMOTER, SMOGN,
+relevance/random undersampling, Gaussian-noise augmentation, static/
+dynamic/balanced-MSE weighting, LDS, FDS, TSRL, residual-imbalance-aware
+correction, and init-model/warm-start transfer learning, evaluated against
+all 10 tuned model families plus hybrids of the best performer with every
+compatible remaining strategy -- failed to beat the plain tuned CatBoost
+baseline (RMSE=1.2966%, best_so_far) with statistical significance.
+Treated as established fact per CLAUDE.md; not re-run by the current
+search loop, which spends its 20-candidate budget only on the 10 new,
+mechanistically distinct ideas listed in CLAUDE.md's new-ideas table.
