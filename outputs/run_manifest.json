@@ -1,0 +1,40 @@
+{
+  "random_state": 42,
+  "co_targets_excluded": [
+    "VOC",
+    "JSC",
+    "FF"
+  ],
+  "test_size": 0.2,
+  "high_pce_threshold": 12.0,
+  "bin_edges_labels": [
+    "<6",
+    "6-12",
+    ">12"
+  ],
+  "n_cv_folds": 5,
+  "selection_metric": "CV out-of-fold high-PCE RMSE, training split only",
+  "improvement_margin_rmse": 0.02,
+  "budget": 20,
+  "n_candidates_used": 10,
+  "best_so_far_initial_rmse": 1.2966,
+  "final_champion": "CatBoost quantile loss (alpha=0.75, upper-weighted)",
+  "final_champion_cv_highpce_rmse": 1.1333034738601178,
+  "outcome": "NULL RESULT (honest)",
+  "test_highpce_r2": -0.6339605728816926,
+  "test_highpce_r2_ci": [
+    -3.1557012401716653,
+    0.13434492692975353
+  ],
+  "paired_bootstrap_p_improvement": 0.8425,
+  "n_highpce_test": 34,
+  "versions": {
+    "python": "3.11.15",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "sklearn": "1.9.0",
+    "xgboost": "3.2.0",
+    "lightgbm": "4.7.0",
+    "catboost": "1.2.10"
+  }
+}
