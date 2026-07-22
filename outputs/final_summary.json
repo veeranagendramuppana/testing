@@ -1,0 +1,22 @@
+{
+  "outcome": "NULL RESULT (honest)",
+  "champion": "CatBoost quantile loss (alpha=0.75, upper-weighted)",
+  "champion_cv_highpce_rmse": 1.1333034738601178,
+  "baseline_cv_highpce_rmse": 1.2966,
+  "test_highpce_r2": -0.6339605728816926,
+  "test_highpce_r2_ci": [
+    -3.1557012401716653,
+    0.13434492692975353
+  ],
+  "test_highpce_rmse": 1.3576091407684645,
+  "baseline_test_highpce_rmse": 1.460308405487437,
+  "paired_bootstrap_delta_r2_mean": 0.31201036634521984,
+  "paired_bootstrap_ci": [
+    -0.3048974430738682,
+    1.1355277624455287
+  ],
+  "p_improvement": 0.8425,
+  "n_highpce_test": 34,
+  "n_candidates_used": 10,
+  "budget": 20
+}
